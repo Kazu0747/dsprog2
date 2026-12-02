@@ -29,8 +29,8 @@ class ExtraActionButton(CalcButton):
 # ボタンを追加
 @ft.control
 class ScientificButton(CalcButton):
-    bgcolor: ft.Colors = ft.Colors.DEEP_PURPLE_200
-    color: ft.Colors = ft.Colors.DEEP_PURPLE
+    bgcolor: ft.Colors = ft.Colors.DEEP_PURPLE_ACCENT_700
+    color: ft.Colors = ft.Colors.WHITE
     # 左右のパディングを０に近づける
     style: ft.ButtonStyle = field(
         default_factory=lambda: ft.ButtonStyle(padding=ft.Padding.symmetric(horizontal=4))
