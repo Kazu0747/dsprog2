@@ -31,7 +31,7 @@ class ExtraActionButton(CalcButton):
 class ScientificButton(CalcButton):
     bgcolor: ft.Colors = ft.Colors.DEEP_PURPLE_200
     color: ft.Colors = ft.Colors.DEEP_PURPLE
-    #左右のパディングを０に近づける
+    # 左右のパディングを０に近づける
     style: ft.ButtonStyle = field(
         default_factory=lambda: ft.ButtonStyle(padding=ft.Padding.symmetric(horizontal=4))
     )
@@ -71,7 +71,7 @@ class CalcApp(ft.Container):
                 ft.Row(
                     controls=[
                         ScientificButton(content="cos", on_click=self.button_clicked),
-                        ScientificButton(content="log10", on_click=self.button_clicked),
+                        ScientificButton(content="log₁₀", on_click=self.button_clicked),
                         DigitButton(content="4", on_click=self.button_clicked),
                         DigitButton(content="5", on_click=self.button_clicked),
                         DigitButton(content="6", on_click=self.button_clicked),
@@ -146,10 +146,10 @@ class CalcApp(ft.Container):
         #　円周率"π"とネイピア数"e"の計算機能の追加
         elif data in ("π", "e"):
           val = math.pi if data == "π" else math.e
-          self.result.value = str(round(val, 8))
+          self.result.value = str(val)
           self.new_operand = True
 
-        #三角関数の計算機能の追加
+        # 三角関数の計算機能の追加
         elif data in ("sin", "cos", "tan"):
           val = float(self.result.value)
           if data == "sin":
@@ -161,7 +161,7 @@ class CalcApp(ft.Container):
           self.result.value = str(self.format_number(round(res, 10)))
           self.new_operand = True
 
-        #2乗・2乗根・3乗根の計算機能を追加
+        # 2乗・2乗根・3乗根の計算機能を追加
         elif data in ("x²", "²√x", "³√x"):
           val = float(self.result.value)
           if data == "x²":
@@ -182,6 +182,17 @@ class CalcApp(ft.Container):
                   if hasattr(math, "cbrt")
                   else (-((-val) ** (1 / 3)) if val < 0 else val ** (1 / 3))
               )
+              self.result.value = str(self.format_number(round(res, 10)))
+              self.new_operand = True
+
+        # 対数の計算機能を追加
+        elif data in ("ln", "log₁₀"):
+          val = float(self.result.value)
+          if val <= 0:
+              self.result.value = "Error"
+              self.reset()
+          else:
+              res = math.log(val) if data == "ln" else math.log10(val)
               self.result.value = str(self.format_number(round(res, 10)))
               self.new_operand = True
 
