@@ -29,8 +29,8 @@ class ExtraActionButton(CalcButton):
 # ボタンを追加
 @ft.control
 class ScientificButton(CalcButton):
-    bgcolor: ft.Colors = ft.Colors.WHITE_10
-    color: ft.Colors = ft.Colors.WHITE
+    bgcolor: ft.Colors = ft.Colors.DEEP_PURPLE_200
+    color: ft.Colors = ft.Colors.DEEP_PURPLE
     #左右のパディングを０に近づける
     style: ft.ButtonStyle = field(
         default_factory=lambda: ft.ButtonStyle(padding=ft.Padding.symmetric(horizontal=4))
@@ -143,6 +143,11 @@ class CalcApp(ft.Container):
                 self.result.value = str(
                     self.format_number(abs(float(self.result.value)))
                 )
+        #　円周率"π"とネイピア数 "e"の入力機能の追加
+        elif data in ("π", "e"):
+          val = math.pi if data == "π" else math.e
+          self.result.value = str(round(val, 8))
+          self.new_operand = True
 
         self.update()
             
