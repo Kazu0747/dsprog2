@@ -143,10 +143,22 @@ class CalcApp(ft.Container):
                 self.result.value = str(
                     self.format_number(abs(float(self.result.value)))
                 )
-        #　円周率"π"とネイピア数 "e"の入力機能の追加
+        #　円周率"π"とネイピア数"e"の計算機能の追加
         elif data in ("π", "e"):
           val = math.pi if data == "π" else math.e
           self.result.value = str(round(val, 8))
+          self.new_operand = True
+
+        #三角関数の計算機能の追加
+        elif data in ("sin", "cos", "tan"):
+          val = float(self.result.value)
+          if data == "sin":
+              res = math.sin(val)
+          elif data == "cos":
+              res = math.cos(val)
+          elif data == "tan":
+              res = math.tan(val)
+          self.result.value = str(self.format_number(round(res, 10)))
           self.new_operand = True
 
         self.update()
