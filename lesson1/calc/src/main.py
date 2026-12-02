@@ -161,6 +161,30 @@ class CalcApp(ft.Container):
           self.result.value = str(self.format_number(round(res, 10)))
           self.new_operand = True
 
+        #2乗・2乗根・3乗根の計算機能を追加
+        elif data in ("x²", "²√x", "³√x"):
+          val = float(self.result.value)
+          if data == "x²":
+              res = val**2
+              self.result.value = str(self.format_number(round(res, 10)))
+              self.new_operand = True
+          elif data == "²√x":
+              if val < 0:
+                  self.result.value = "Error"
+                  self.reset()
+              else:
+                  res = math.sqrt(val)
+                  self.result.value = str(self.format_number(round(res, 10)))
+                  self.new_operand = True
+          elif data == "³√x":
+              res = (
+                  math.cbrt(val)
+                  if hasattr(math, "cbrt")
+                  else (-((-val) ** (1 / 3)) if val < 0 else val ** (1 / 3))
+              )
+              self.result.value = str(self.format_number(round(res, 10)))
+              self.new_operand = True
+
         self.update()
             
     def format_number(self,num):
