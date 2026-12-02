@@ -1,3 +1,4 @@
+import math
 from dataclasses import field
 
 import flet as ft
@@ -25,12 +26,21 @@ class ExtraActionButton(CalcButton):
     bgcolor: ft.Colors = ft.Colors.BLUE_GREY_100
     color: ft.Colors = ft.Colors.BLACK
 
+# ボタンを追加
+@ft.control
+class ScientificButton(CalcButton):
+    bgcolor: ft.Colors = ft.Colors.WHITE_10
+    color: ft.Colors = ft.Colors.WHITE
+    #左右のパディングを０に近づける
+    style: ft.ButtonStyle = field(
+        default_factory=lambda: ft.ButtonStyle(padding=ft.Padding.symmetric(horizontal=4))
+    )
 
 @ft.control
 class CalcApp(ft.Container):
     def init(self):
         self.reset()
-        self.width = 350
+        self.width = 520. #幅を広く変更
         self.bgcolor = ft.Colors.BLACK
         self.border_radius = ft.BorderRadius.all(20)
         self.padding = 20
@@ -40,6 +50,8 @@ class CalcApp(ft.Container):
                 ft.Row(controls=[self.result], alignment=ft.MainAxisAlignment.END),
                 ft.Row(
                     controls=[
+                        ScientificButton(content="x²", on_click=self.button_clicked),
+                        ScientificButton(content="e", on_click=self.button_clicked),
                         ExtraActionButton(content="AC" , on_click=self.button_clicked),
                         ExtraActionButton(content="+/-" , on_click=self.button_clicked),
                         ExtraActionButton(content="%", on_click=self.button_clicked),
@@ -48,6 +60,8 @@ class CalcApp(ft.Container):
                 ),
                 ft.Row(
                     controls=[
+                        ScientificButton(content="sin", on_click=self.button_clicked),
+                        ScientificButton(content="ln", on_click=self.button_clicked),
                         DigitButton(content="7", on_click=self.button_clicked),
                         DigitButton(content="8", on_click=self.button_clicked),
                         DigitButton(content="9", on_click=self.button_clicked),
@@ -56,6 +70,8 @@ class CalcApp(ft.Container):
                 ),
                 ft.Row(
                     controls=[
+                        ScientificButton(content="cos", on_click=self.button_clicked),
+                        ScientificButton(content="log10", on_click=self.button_clicked),
                         DigitButton(content="4", on_click=self.button_clicked),
                         DigitButton(content="5", on_click=self.button_clicked),
                         DigitButton(content="6", on_click=self.button_clicked),
@@ -64,6 +80,8 @@ class CalcApp(ft.Container):
                 ),
                 ft.Row(
                     controls=[
+                        ScientificButton(content="tan", on_click=self.button_clicked),
+                        ScientificButton(content="π", on_click=self.button_clicked),
                         DigitButton(content="1", on_click=self.button_clicked),
                         DigitButton(content="2", on_click=self.button_clicked),
                         DigitButton(content="3", on_click=self.button_clicked),
@@ -72,6 +90,8 @@ class CalcApp(ft.Container):
                 ),
                 ft.Row(
                     controls=[
+                        ScientificButton(content="²√x", on_click=self.button_clicked),
+                        ScientificButton(content="³√x", on_click=self.button_clicked),
                         DigitButton(content="0", expand=2, on_click=self.button_clicked),
                         DigitButton(content=".", on_click=self.button_clicked),
                         ActionButton(content="=", on_click=self.button_clicked),
