@@ -103,6 +103,11 @@ def build_jma_weather_icon(weather_code: str, weather_text: str) -> ft.Control:
     )
 
 
+def compact_weather_text(raw_text: str) -> str:
+    """天気テキスト内の不要な空白をすべて除去して詰める"""
+    return "".join(raw_text.split())
+
+
 def code_to_weather_text(code: str) -> str:
     """気象庁の3桁天気コードを日本語の天気概況に変換する"""
     if not code:
@@ -204,12 +209,12 @@ def main(page: ft.Page):
         temp_min: str,
         temp_max: str,
     ) -> ft.Container:
-        """1日分の天気予報カードを作成する（公式SVGアイコン導入、テキストは未調整）"""
+        """1日分の天気予報カードを作成する（文字詰め・高さ統一調整済み）"""
         return ft.Container(
             col={"xs": 12, "sm": 6, "md": 4, "lg": 3},
             bgcolor="#FFFFFF",
             border_radius=12,
-            padding=16,
+            padding=12,
             shadow=ft.BoxShadow(
                 spread_radius=0,
                 blur_radius=4,
@@ -218,26 +223,46 @@ def main(page: ft.Page):
             ),
             content=ft.Column(
                 horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-                spacing=10,
+                spacing=8,
                 controls=[
-                    ft.Text(date_str, size=13, weight=ft.FontWeight.BOLD, color="#1B3B2B"),
-                    build_jma_weather_icon(weather_code, weather_text),
                     ft.Text(
-                        weather_text,
-                        size=12,
-                        weight=ft.FontWeight.W_500,
-                        color="#2E5A44",
-                        text_align=ft.TextAlign.CENTER,
-                        max_lines=1,
-                        overflow=ft.TextOverflow.ELLIPSIS,
+                        date_str,
+                        size=13,
+                        weight=ft.FontWeight.BOLD,
+                        color="#1B3B2B",
+                    ),
+                    build_jma_weather_icon(weather_code, weather_text),
+                    ft.Container(
+                        height=36,
+                        alignment=ft.Alignment.CENTER,
+                        content=ft.Text(
+                            weather_text,
+                            size=11,
+                            weight=ft.FontWeight.W_500,
+                            color="#2E5A44",
+                            text_align=ft.TextAlign.CENTER,
+                            max_lines=2,
+                            overflow=ft.TextOverflow.ELLIPSIS,
+                            style=ft.TextStyle(letter_spacing=-0.3),
+                        ),
                     ),
                     ft.Row(
                         alignment=ft.MainAxisAlignment.CENTER,
-                        spacing=10,
+                        spacing=8,
                         controls=[
-                            ft.Text(f"{temp_min}℃", size=12, color="#1E88E5", weight=ft.FontWeight.BOLD),
+                            ft.Text(
+                                f"{temp_min}℃",
+                                size=12,
+                                color="#1E88E5",
+                                weight=ft.FontWeight.BOLD,
+                            ),
                             ft.Text("/", size=12, color="#9E9E9E"),
-                            ft.Text(f"{temp_max}℃", size=12, color="#E53935", weight=ft.FontWeight.BOLD),
+                            ft.Text(
+                                f"{temp_max}℃",
+                                size=12,
+                                color="#E53935",
+                                weight=ft.FontWeight.BOLD,
+                            ),
                         ],
                     ),
                 ],
@@ -268,7 +293,7 @@ def main(page: ft.Page):
 
             for idx, (dt_str, w_text) in enumerate(zip(short_ts["timeDefines"], short_area["weathers"])):
                 d_key = dt_str[:10]
-                short_weathers_by_date[d_key] = w_text.replace(" ", " ")
+                short_weathers_by_date[d_key] = compact_weather_text(w_text)
                 if idx < len(short_codes):
                     short_codes_by_date[d_key] = short_codes[idx]
 
@@ -293,7 +318,7 @@ def main(page: ft.Page):
                 for dt_str, w_text in zip(short_ts["timeDefines"], short_area["weathers"]):
                     date_only = dt_str[:10]
                     w_code = short_codes_by_date.get(date_only, "100")
-                    cards.append(create_weather_card(date_only, w_code, w_text.replace(" ", " "), "", ""))
+                    cards.append(create_weather_card(date_only, w_code, compact_weather_text(w_text), "", ""))
 
             forecast_row.controls = cards
 
