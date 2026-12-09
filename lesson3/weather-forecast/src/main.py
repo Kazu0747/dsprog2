@@ -4,6 +4,7 @@ import requests
 # 気象庁APIのエンドポイント
 AREA_URL = "http://www.jma.go.jp/bosai/common/const/area.json"
 FORECAST_URL_TEMPLATE = "https://www.jma.go.jp/bosai/forecast/data/forecast/{code}.json"
+WEATHER_ICON_URL_TEMPLATE = "https://www.jma.go.jp/bosai/forecast/img/{code}.svg"
 
 # 気象庁のforecast APIで直接取得可能な都道府県・地方コード一覧
 VALID_FORECAST_CODES = {
@@ -19,6 +20,87 @@ VALID_FORECAST_CODES = {
     "400000", "410000", "420000", "430000", "440000", "450000", "460100",  # 九州
     "471000", "472000", "473000", "474000",                                # 沖縄
 }
+
+# 気象庁サーバーにSVGが存在しないコードを、確実に存在する代表SVGコードへ変換する辞書
+SVG_CODE_NORMALIZE_MAP = {
+    # 晴れ系
+    "100": "100", "123": "100", "124": "100", "130": "100", "131": "100",
+    "101": "101", "132": "101",
+    "102": "102", "103": "102", "106": "102", "107": "102", "108": "102", "120": "102", "121": "102", "140": "102",
+    "104": "104", "105": "104", "160": "104", "170": "104",
+    "110": "110", "111": "110",
+    "112": "112", "113": "112", "114": "112", "118": "112", "119": "112", "122": "112", "125": "112", "126": "112", "127": "112", "128": "112",
+    "115": "115", "116": "115", "117": "115", "181": "115",
+    # 曇り系
+    "200": "200", "209": "200", "231": "200",
+    "201": "201", "223": "201",
+    "202": "202", "203": "202", "206": "202", "207": "202", "208": "202", "220": "202", "221": "202", "240": "202",
+    "204": "204", "205": "204", "250": "204", "260": "204", "270": "204",
+    "210": "210", "211": "210",
+    "212": "212", "213": "212", "214": "212", "218": "212", "219": "212", "222": "212", "224": "212", "225": "212", "226": "212",
+    "215": "215", "216": "215", "217": "215", "228": "215", "229": "215", "230": "215", "281": "215",
+    # 雨系
+    "300": "300", "304": "300", "306": "300", "308": "300", "328": "300", "329": "300", "350": "300",
+    "301": "301",
+    "302": "302",
+    "303": "303", "309": "303", "322": "303",
+    "311": "311", "316": "311", "320": "311", "323": "311", "324": "311", "325": "311",
+    "313": "313", "317": "313", "321": "313",
+    "314": "314", "315": "314", "326": "314", "327": "314",
+    "340": "400", "361": "411", "371": "413",
+    # 雪系
+    "400": "400", "405": "400", "406": "400", "407": "400", "425": "400", "426": "400", "427": "400", "450": "400",
+    "401": "401",
+    "402": "402",
+    "403": "403", "409": "403",
+    "411": "411", "420": "411",
+    "413": "413", "421": "413",
+    "414": "414", "422": "414", "423": "414", "424": "414",
+}
+
+
+def normalize_svg_code(raw_code: str) -> str:
+    """気象庁の天気コードを確実にSVGが存在する代表コードに変換する"""
+    if not raw_code:
+        return "100"
+    code = str(raw_code).strip()
+    if code in SVG_CODE_NORMALIZE_MAP:
+        return SVG_CODE_NORMALIZE_MAP[code]
+
+    first = code[0]
+    if first == "1":
+        return "101" if "2" in code[1:] else ("102" if "3" in code[1:] else "100")
+    elif first == "2":
+        return "201" if "1" in code[1:] else ("202" if "3" in code[1:] else "200")
+    elif first == "3":
+        return "300"
+    elif first == "4":
+        return "400"
+    return "100"
+
+
+def build_fallback_icon(weather_text: str) -> ft.Control:
+    """SVG取得失敗時のバックアップアイコン"""
+    if "雪" in weather_text:
+        return ft.Icon(ft.Icons.AC_UNIT, size=48, color="#29B6F6")
+    if "雨" in weather_text:
+        return ft.Icon(ft.Icons.UMBRELLA, size=48, color="#1E88E5")
+    if "曇" in weather_text:
+        return ft.Icon(ft.Icons.CLOUD, size=48, color="#9E9E9E")
+    return ft.Icon(ft.Icons.WB_SUNNY, size=48, color="#FF9800")
+
+
+def build_jma_weather_icon(weather_code: str, weather_text: str) -> ft.Control:
+    """気象庁公式SVGアイコンを表示し、万が一失敗時は標準アイコンで補完する"""
+    normalized_code = normalize_svg_code(weather_code)
+    icon_url = WEATHER_ICON_URL_TEMPLATE.format(code=normalized_code)
+    return ft.Image(
+        src=icon_url,
+        width=72,
+        height=54,
+        fit="contain",
+        error_content=build_fallback_icon(weather_text),
+    )
 
 
 def code_to_weather_text(code: str) -> str:
@@ -115,8 +197,14 @@ def main(page: ft.Page):
         padding=0,
     )
 
-    def create_weather_card(date_str: str, weather_text: str, temp_min: str, temp_max: str) -> ft.Container:
-        """1日分の天気予報カードを作成する（この段階ではアイコン未実装・テキスト情報のみ）"""
+    def create_weather_card(
+        date_str: str,
+        weather_code: str,
+        weather_text: str,
+        temp_min: str,
+        temp_max: str,
+    ) -> ft.Container:
+        """1日分の天気予報カードを作成する（公式SVGアイコン導入、テキストは未調整）"""
         return ft.Container(
             col={"xs": 12, "sm": 6, "md": 4, "lg": 3},
             bgcolor="#FFFFFF",
@@ -130,15 +218,18 @@ def main(page: ft.Page):
             ),
             content=ft.Column(
                 horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-                spacing=12,
+                spacing=10,
                 controls=[
                     ft.Text(date_str, size=13, weight=ft.FontWeight.BOLD, color="#1B3B2B"),
+                    build_jma_weather_icon(weather_code, weather_text),
                     ft.Text(
                         weather_text,
-                        size=13,
-                        weight=ft.FontWeight.W_600,
+                        size=12,
+                        weight=ft.FontWeight.W_500,
                         color="#2E5A44",
                         text_align=ft.TextAlign.CENTER,
+                        max_lines=1,
+                        overflow=ft.TextOverflow.ELLIPSIS,
                     ),
                     ft.Row(
                         alignment=ft.MainAxisAlignment.CENTER,
@@ -170,9 +261,16 @@ def main(page: ft.Page):
             data_json = requests.get(url, timeout=10).json()
 
             short_weathers_by_date = {}
+            short_codes_by_date = {}
             short_ts = data_json[0]["timeSeries"][0]
-            for dt_str, w_text in zip(short_ts["timeDefines"], short_ts["areas"][0]["weathers"]):
-                short_weathers_by_date[dt_str[:10]] = w_text.replace(" ", " ")
+            short_area = short_ts["areas"][0]
+            short_codes = short_area.get("weatherCodes", [])
+
+            for idx, (dt_str, w_text) in enumerate(zip(short_ts["timeDefines"], short_area["weathers"])):
+                d_key = dt_str[:10]
+                short_weathers_by_date[d_key] = w_text.replace(" ", " ")
+                if idx < len(short_codes):
+                    short_codes_by_date[d_key] = short_codes[idx]
 
             cards = []
             if len(data_json) > 1:
@@ -190,10 +288,12 @@ def main(page: ft.Page):
                     weather_text = short_weathers_by_date.get(date_only) or code_to_weather_text(w_code)
                     t_min = temps_min[i] if i < len(temps_min) else ""
                     t_max = temps_max[i] if i < len(temps_max) else ""
-                    cards.append(create_weather_card(date_only, weather_text, t_min, t_max))
+                    cards.append(create_weather_card(date_only, w_code, weather_text, t_min, t_max))
             else:
-                for dt_str, w_text in zip(short_ts["timeDefines"], short_ts["areas"][0]["weathers"]):
-                    cards.append(create_weather_card(dt_str[:10], w_text.replace(" ", " "), "", ""))
+                for dt_str, w_text in zip(short_ts["timeDefines"], short_area["weathers"]):
+                    date_only = dt_str[:10]
+                    w_code = short_codes_by_date.get(date_only, "100")
+                    cards.append(create_weather_card(date_only, w_code, w_text.replace(" ", " "), "", ""))
 
             forecast_row.controls = cards
 
