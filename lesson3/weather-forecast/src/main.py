@@ -103,6 +103,11 @@ def build_jma_weather_icon(weather_code: str, weather_text: str) -> ft.Control:
     )
 
 
+def compact_weather_text(raw_text: str) -> str:
+    """天気テキスト内の不要な空白をすべて除去して詰める"""
+    return "".join(raw_text.split())
+
+
 def code_to_weather_text(code: str) -> str:
     """気象庁の3桁天気コードを日本語の天気概況に変換する"""
     if not code:
@@ -139,7 +144,7 @@ def main(page: ft.Page):
     page.window.width = 1050
     page.window.height = 680
 
-    # 上部ヘッダー（晴れマークなし）
+    # 上部ヘッダー
     page.appbar = ft.AppBar(
         title=ft.Text("天気予報", color="#FFFFFF", size=20, weight=ft.FontWeight.W_500),
         center_title=False,
@@ -153,14 +158,14 @@ def main(page: ft.Page):
         ],
     )
 
-    # 天気カードを並べるResponsiveRow
+    # 天気カードを並べる
     forecast_row = ft.ResponsiveRow(
         controls=[],
         spacing=16,
         run_spacing=16,
     )
 
-    # 選択中の地域名表示（ダークグリーン）
+    # 選択中の地域名の表示
     selected_area_label = ft.Text(
         "地域を選択してください",
         size=15,
@@ -168,7 +173,7 @@ def main(page: ft.Page):
         color="#1B3B2B",
     )
 
-    # 右側メインエリア（淡いセージグリーン背景）
+    # 右側メインエリア
     main_area = ft.Container(
         expand=True,
         bgcolor="#DCE8E0",
@@ -204,12 +209,12 @@ def main(page: ft.Page):
         temp_min: str,
         temp_max: str,
     ) -> ft.Container:
-        """1日分の天気予報カードを作成する（公式SVGアイコン導入、テキストは未調整）"""
+        """1日分の天気予報カードを作成する（文字詰め・高さ統一調整済み）"""
         return ft.Container(
             col={"xs": 12, "sm": 6, "md": 4, "lg": 3},
             bgcolor="#FFFFFF",
             border_radius=12,
-            padding=16,
+            padding=12,
             shadow=ft.BoxShadow(
                 spread_radius=0,
                 blur_radius=4,
@@ -218,26 +223,46 @@ def main(page: ft.Page):
             ),
             content=ft.Column(
                 horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-                spacing=10,
+                spacing=8,
                 controls=[
-                    ft.Text(date_str, size=13, weight=ft.FontWeight.BOLD, color="#1B3B2B"),
-                    build_jma_weather_icon(weather_code, weather_text),
                     ft.Text(
-                        weather_text,
-                        size=12,
-                        weight=ft.FontWeight.W_500,
-                        color="#2E5A44",
-                        text_align=ft.TextAlign.CENTER,
-                        max_lines=1,
-                        overflow=ft.TextOverflow.ELLIPSIS,
+                        date_str,
+                        size=13,
+                        weight=ft.FontWeight.BOLD,
+                        color="#1B3B2B",
+                    ),
+                    build_jma_weather_icon(weather_code, weather_text),
+                    ft.Container(
+                        height=36,
+                        alignment=ft.Alignment.CENTER,
+                        content=ft.Text(
+                            weather_text,
+                            size=11,
+                            weight=ft.FontWeight.W_500,
+                            color="#2E5A44",
+                            text_align=ft.TextAlign.CENTER,
+                            max_lines=2,
+                            overflow=ft.TextOverflow.ELLIPSIS,
+                            style=ft.TextStyle(letter_spacing=-0.3),
+                        ),
                     ),
                     ft.Row(
                         alignment=ft.MainAxisAlignment.CENTER,
-                        spacing=10,
+                        spacing=8,
                         controls=[
-                            ft.Text(f"{temp_min}℃", size=12, color="#1E88E5", weight=ft.FontWeight.BOLD),
+                            ft.Text(
+                                f"{temp_min}℃",
+                                size=12,
+                                color="#1E88E5",
+                                weight=ft.FontWeight.BOLD,
+                            ),
                             ft.Text("/", size=12, color="#9E9E9E"),
-                            ft.Text(f"{temp_max}℃", size=12, color="#E53935", weight=ft.FontWeight.BOLD),
+                            ft.Text(
+                                f"{temp_max}℃",
+                                size=12,
+                                color="#E53935",
+                                weight=ft.FontWeight.BOLD,
+                            ),
                         ],
                     ),
                 ],
@@ -268,7 +293,7 @@ def main(page: ft.Page):
 
             for idx, (dt_str, w_text) in enumerate(zip(short_ts["timeDefines"], short_area["weathers"])):
                 d_key = dt_str[:10]
-                short_weathers_by_date[d_key] = w_text.replace(" ", " ")
+                short_weathers_by_date[d_key] = compact_weather_text(w_text)
                 if idx < len(short_codes):
                     short_codes_by_date[d_key] = short_codes[idx]
 
@@ -293,7 +318,7 @@ def main(page: ft.Page):
                 for dt_str, w_text in zip(short_ts["timeDefines"], short_area["weathers"]):
                     date_only = dt_str[:10]
                     w_code = short_codes_by_date.get(date_only, "100")
-                    cards.append(create_weather_card(date_only, w_code, w_text.replace(" ", " "), "", ""))
+                    cards.append(create_weather_card(date_only, w_code, compact_weather_text(w_text), "", ""))
 
             forecast_row.controls = cards
 
@@ -368,7 +393,7 @@ def main(page: ft.Page):
             )
             page.update()
 
-    # 左サイドバー（フォレストグリーン背景）
+    # 左サイドバー
     sidebar = ft.Container(
         width=230,
         bgcolor="#2E5A44",
